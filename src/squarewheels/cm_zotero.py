@@ -4,8 +4,11 @@
 ## Dependency -----------------------------------------------------------------
 import logging
 import platform
+import shutil
 import subprocess
 import time
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 from pyzotero import zotero
 
@@ -126,7 +129,17 @@ def Zotero_pullPDF(zot, paper, path):
     """
     if paper['Zotero_key_PDF']:
         filename_PDF = f'{path}/{paper['Zotero_key_PDF']}.pdf'
-        zot.dump(paper['Zotero_key_PDF'], filename=filename_PDF)
+        if zot.local:
+            # Local API redirects to a file:// URL. pyzotero>=1.16 rejects it (host 127.0.0.1 != localhost),
+            # so the redirect is resolved here and the file is copied directly.
+            url = f'{zot.endpoint}/{zot.library_type}/{zot.library_id}/items/{paper['Zotero_key_PDF']}/file'
+            response = zot.client.get(url, follow_redirects=False)
+            location = response.headers.get('location', '')
+            if not location.startswith('file://'):
+                raise RuntimeError(f'Unexpected response from local Zotero ({response.status_code}): {url}')
+            shutil.copyfile(url2pathname(urlparse(location).path), filename_PDF)
+        else:
+            zot.dump(paper['Zotero_key_PDF'], filename=filename_PDF)
         return(filename_PDF)
     else:
         return(None)
