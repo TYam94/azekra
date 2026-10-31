@@ -130,8 +130,8 @@ def Zotero_pullPDF(zot, paper, path):
     if paper['Zotero_key_PDF']:
         filename_PDF = f'{path}/{paper['Zotero_key_PDF']}.pdf'
         if zot.local:
-            # Local API redirects to a file:// URL. pyzotero>=1.16 rejects it (host 127.0.0.1 != localhost),
-            # so the redirect is resolved here and the file is copied directly.
+            # Local API redirects to a file:// URL. httpx2 fills in the request host (127.0.0.1), which pyzotero's
+            # file transport rejects (only "localhost" is allowed), so the redirect is resolved here and the file is copied directly.
             url = f'{zot.endpoint}/{zot.library_type}/{zot.library_id}/items/{paper['Zotero_key_PDF']}/file'
             response = zot.client.get(url, follow_redirects=False)
             location = response.headers.get('location', '')
