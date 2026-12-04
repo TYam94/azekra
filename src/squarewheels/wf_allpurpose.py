@@ -3,7 +3,7 @@
 ## Dependency -----------------------------------------------------------------
 import logging
 
-from .ms_chat import post_clean, thread_master_append, thread_master_to_prompt
+from .ms_chat import post_clean, thread_master_append, thread_create_response
 
 ## Logging --------------------------------------------------------------------
 logger = logging.getLogger(__name__)
@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 ## Running pre-defined thread =================================================
 ### Ask LLM a series of questions on one theme --------------------------------
-def runLLM_theme_and_questions(client, model, system, qset):
+def runLLM_theme_and_questions(client, model, system_message, set_question, separate=False):
     """Ask LLM a series of questions on one theme, one by one in the same thread.
 
     Args:
@@ -27,41 +27,46 @@ def runLLM_theme_and_questions(client, model, system, qset):
     thread_master = thread_master_append(
         thread_master=[],
         speaker="system",
-        speaker_message=system
+        speaker_message=system_message
     )
 
+    set_answered = []
+
     # Ask questions in pre-defined list
-    for question in qset:
+    for question in set_question:
 
         if question['field'] == "assistant":
             logger.error("Invalid question field.")
 
+        # Refresh if separate mode were turned on
+        if separate:
+            print("Separate mode is set: Thread refreshment was invoked.")
+            thread_master = thread_master_append(
+                thread_master=[],
+                speaker="system",
+                speaker_message=system_message,
+                print_post=False
+            )
+
         thread_master = thread_master_append(
             thread_master,
             speaker=question['field'],
-            speaker_message=post_clean(question['question'], speaker=question['field']),
-            print_post=False,
-            )
+            speaker_message=post_clean(question['question'], speaker=question['field'])
+        )
 
-        # Construct a prompt
-        thread_prompt = thread_master_to_prompt(
+        # Create next response
+        thread_master = thread_create_response(
+            client=client,
+            model=model,
             thread_master=thread_master,
             speaker_current="assistant",
             fmt_dialog=False
-            )
+        )
 
-        # Generate responses
-        speaker_response = client.chat.completions.create(
-            model=model,
-            messages=thread_prompt
-            )
+        set_answered.append({
+            'field': question['field'],
+            'question': question['question'],
+            'answer': thread_master[-1]['message'],
+        })
 
-        # Append the response
-        thread_master = thread_master_append(
-            thread_master,
-            speaker="assistant",
-            speaker_message=post_clean(speaker_response.choices[0].message.content, "assistant"),
-            print_post=False,
-            )
-
-    return(thread_master)
+    return thread_master, set_answered
