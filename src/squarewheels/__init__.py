@@ -27,6 +27,7 @@ from .vs_chroma import (
     Chroma_sync_abstracts_PubMed,
     abstracts_docs_to_md_PubMed,
 )
+from .wf_allpurpose import runLLM_theme_and_questions
 from .wf_litres import (
     runLLM_context_to_questions,
     runLLM_litres_search_PubMed,
@@ -60,6 +61,7 @@ __all__ = [
     "runLLM_context_to_questions",
     "runLLM_litres_search_PubMed",
     "runLLM_litres_vectorstore",
+    "runLLM_theme_and_questions",
     "thread_create_response",
     "thread_load",
     "thread_master_append",
