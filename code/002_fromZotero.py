@@ -46,14 +46,18 @@ text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
 ## Main -----------------------------------------------------------------------
 ### From local zotero run -----------------------------------------------------
 # Zotero to Shelf
-shelf = squarewheels.Zotero_makelist(myZotero, limit = 2)
+litlist = squarewheels.Zotero_makelist(myZotero, limit = 2)
+
+paper_PMID = "23261300"
+paper_dict = next((d for d in litlist if d.get("PMID") == paper_PMID), None)
 
 # Shelf to PDF
-paper_PDF = squarewheels.Zotero_pullPDF(myZotero, shelf[1], path=config["paths"]["Zotero_temp"])
+paper_PDF = squarewheels.Zotero_pullPDF(myZotero, paper_dict, path=config["paths"]["Zotero_temp"])
 
 # PDF to MD
 paper_md = pymupdf4llm.to_markdown(paper_PDF)
 
 # MD to abstract
-squarewheels.PDF_to_MMICKURR(client=client_LLM, model=None, paper_md=paper_md)
+LLM_model = squarewheels.lms_load_LLM(config["lmstudio"]["llm"])
+paper_summary = squarewheels.PDF_to_MMICKURR(client=client_LLM, model=LLM_model, paper_md=paper_md)
 
